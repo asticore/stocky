@@ -1,0 +1,14 @@
+{
+  "House Committee on Armed Services": ["Aerospace & Defense", "Defense Contractors", "Cybersecurity", "Industrials"],
+  "Senate Committee on Armed Services": ["Aerospace & Defense", "Defense Contractors", "Cybersecurity", "Industrials"],
+  "House Committee on Energy and Commerce": ["Energy", "Oil & Gas", "Utilities", "Healthcare", "Telecommunications"],
+  "Senate Committee on Energy and Natural Resources": ["Energy", "Oil & Gas", "Clean Energy", "Mining"],
+  "House Committee on Financial Services": ["Financials", "Banks", "Insurance", "Fintech", "Real Estate"],
+  "Senate Committee on Banking, Housing, and Urban Affairs": ["Financials", "Banks", "Insurance", "Fintech", "Real Estate"],
+  "House Committee on Science, Space, and Technology": ["Information Technology", "Semiconductors", "Software", "Aerospace"],
+  "Senate Committee on Commerce, Science, and Transportation": ["Information Technology", "Transportation", "Airlines", "Automotive"],
+  "House Committee on Transportation and Infrastructure": ["Transportation", "Airlines", "Railroads", "Construction", "Industrials"],
+  "Senate Committee on Environment and Public Works": ["Utilities", "Construction", "Clean Energy", "Materials"],
+  "House Committee on Ways and Means": ["Healthcare", "Financials", "Consumer Staples"],
+  "Senate Committee on Finance": ["Healthcare", "Financials", "Consumer Staples"]
+}

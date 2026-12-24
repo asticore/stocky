@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stocky // Bloomberg-Style Quantitative Terminal</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131924;
+      --sidebar: #111620;
+      --border: #263042;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      min-height: 100vh;
+    }
+    aside {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 18px 16px;
+      overflow-y: auto;
+    }
+    main {
+      flex: 1;
+      padding: 18px 24px;
+      overflow-x: hidden;
+    }
+    .brand {
+      font-family: "SF Mono", "Courier New", monospace;
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      letter-spacing: 0.04em;
+    }
+    .section-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 14px 0 8px;
+      font-weight: 600;
+    }
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .toggle-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .toggle-btn.active {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: #1c2434;
+    }
+    .slider-row {
+      margin-bottom: 9px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      margin-bottom: 2px;
+    }
+    .slider-head span:last-child {
+      color: var(--cyan);
+      font-family: "SF Mono", monospace;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+    .header-bar {
+      background: linear-gradient(90deg, #161e2e 0%, #111827 100%);
+      border-left: 4px solid var(--amber);
+      border-radius: 4px;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .header-title {
+      font-family: "SF Mono", monospace;
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+    .header-meta {
+      font-family: "SF Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .kpi-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--amber);
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-family: "SF Mono", monospace;
+      font-size: 1.25rem;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .kpi-val.green { color: var(--green); }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 7px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .tab-btn.active {
+      background: #1e293b;
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h3 {
+      font-size: 0.95rem;
+      color: #f3f4f6;
+      margin-bottom: 10px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-family: "SF Mono", monospace;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1f2937;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { color: var(--amber); font-size: 0.74rem; text-transform: uppercase; }
+    tr:hover { background: #192231; }
+    .table-wrap { overflow-x: auto; }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .STRONG_BUY { background: #065f46; color: #6ee7b7; }
+    .BUY { background: #047857; color: #a7f3d0; }
+    .NEUTRAL { background: #92400e; color: #fde68a; }
+    .UNDERWEIGHT { background: #991b1b; color: #fca5a5; }
+    .STRONG_SELL { background: #7f1d1d; color: #fecdd3; }
+    .callout {
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+      line-height: 1.45;
+    }
+    .callout.blue { background: #0f2136; border-color: #1d4ed8; }
+    .callout.amber { background: #2b1d0c; border-color: #b45309; }
+    .callout.red { background: #2c1014; border-color: #b91c1c; }
+    .btn-primary {
+      background: var(--amber);
+      color: #0b0e14;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    select, input[type="number"] {
+      background: #0b0e14;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+    }
+    @media (max-width: 960px) {
+      body { flex-direction: column; }
+      aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">⚡ STOCKY TERMINAL</div>
+    <div class="section-label">Trading Horizon</div>
+    <div class="toggle-group">
+      <button class="toggle-btn active" id="btnDay" onclick="setHorizon('DAY_TRADE')">⚡ Day Trade</button>
+      <button class="toggle-btn" id="btnLong" onclick="setHorizon('LONG_TERM')">⏳ Long Term</button>
+    </div>
+
+    <div class="section-label">Factor Weights (Live Inputs)</div>
+    <div id="sliders"></div>
+
+    <div class="section-label">Runtime Note</div>
+    <p style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
+      Interactive static preview for GitHub Pages. Drag sliders to re-rank live. Run full Python/DuckDB engine locally via <code>streamlit run stocky/ui/app.py</code>.
+    </p>
+  </aside>
+
+  <main>
+    <div class="header-bar">
+      <div class="header-title">STOCKY // BLOOMBERG-STYLE QUANTITATIVE TERMINAL</div>
+      <div class="header-meta" id="headerMeta">MODE: INTERACTIVE PREVIEW | HORIZON: DAY_TRADE | SETTLEMENT: T+2</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Total Equity</div><div class="kpi-val" id="kpiEquity">$100,000.00</div></div>
+      <div class="kpi"><div class="kpi-label">Settled Cash</div><div class="kpi-val" id="kpiSettled">$100,000.00</div></div>
+      <div class="kpi"><div class="kpi-label">T+2 Clearing</div><div class="kpi-val" id="kpiUnsettled">$0.00</div></div>
+      <div class="kpi"><div class="kpi-label">Market Value</div><div class="kpi-val" id="kpiMktVal">$0.00</div></div>
+      <div class="kpi"><div class="kpi-label">Concentration HHI</div><div class="kpi-val green" id="kpiHHI">0 (LOW)</div></div>
+      <div class="kpi"><div class="kpi-label">Daily Kill-Switch</div><div class="kpi-val green">$1,000 OK</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab(0, this)">📊 Screener &amp; Flow</button>
+      <button class="tab-btn" onclick="openTab(1, this)">⚡ Velocity &amp; When to Sell</button>
+      <button class="tab-btn" onclick="openTab(2, this)">🏛️ Politician Trades</button>
+      <button class="tab-btn" onclick="openTab(3, this)">🌍 War &amp; Macro Flow</button>
+      <button class="tab-btn" onclick="openTab(4, this)">🛰️ Alt Data, GEX &amp; Squeeze</button>
+      <button class="tab-btn" onclick="openTab(5, this)">🎲 Monte Carlo 10k</button>
+      <button class="tab-btn" onclick="openTab(6, this)">🎮 Paper Broker &amp; T+2</button>
+    </div>
+
+    <!-- TAB 0: Screener & Flow -->
+    <div class="tab-pane active" id="tab-0">
+      <div class="card">
+        <h3>Multi-Factor Composite Screener</h3>
+        <div class="table-wrap"><table id="screenerTable"></table></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>🔀 Bloomberg Input → Output Signal Flow</h3>
+          <div id="ioSankey" style="height:330px;"></div>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0;">🎯 Asset Factor Radar</h3>
+            <select id="radarSelect" onchange="renderRadar()"></select>
+          </div>
+          <div id="radarChart" style="height:300px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: Velocity -->
+    <div class="tab-pane" id="tab-1">
+      <div class="card">
+        <h3>⚡ Capital Compounding Velocity &amp; Payout Window Optimizer</h3>
+        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+          Compares rapid turnover (e.g. +10% in 1 day recycled 3× = +33.1%) against slower locked-up holds (+50% in 14 days = 2.93%/day).
+        </p>
+        <div class="table-wrap"><table id="velocityTable"></table></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Politician Trades -->
+    <div class="tab-pane" id="tab-2">
+      <div class="card">
+        <h3>🏛️ US Congressional Disclosures (STOCK Act Filings)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Politician</th><th>Chamber</th><th>Committee</th><th>Ticker</th><th>Action</th><th>Amount</th><th>Lag</th><th>Oversight</th></tr></thead>
+            <tbody>
+              <tr><td>Nancy Pelosi</td><td>House (CA)</td><td>Science, Space &amp; Tech</td><td>NVDA</td><td>Purchase</td><td>$1M - $5M</td><td>21d</td><td><span class="badge STRONG_BUY">1.5× MATCH</span></td></tr>
+              <tr><td>Tommy Tuberville</td><td>Senate (AL)</td><td>Armed Services</td><td>LMT</td><td>Purchase</td><td>$100K - $250K</td><td>32d</td><td><span class="badge STRONG_BUY">1.5× MATCH</span></td></tr>
+              <tr><td>Tommy Tuberville</td><td>Senate (AL)</td><td>Armed Services</td><td>RTX</td><td>Purchase</td><td>$50K - $100K</td><td>28d</td><td><span class="badge STRONG_BUY">1.5× MATCH</span></td></tr>
+              <tr><td>Mark Green</td><td>House (TN)</td><td>Energy &amp; Commerce</td><td>XOM</td><td>Purchase</td><td>$100K - $250K</td><td>19d</td><td><span class="badge STRONG_BUY">1.5× MATCH</span></td></tr>
+              <tr><td>Michael McCaul</td><td>House (TX)</td><td>Science, Space &amp; Tech</td><td>MSFT</td><td>Purchase</td><td>$250K - $500K</td><td>15d</td><td><span class="badge STRONG_BUY">1.5× MATCH</span></td></tr>
+              <tr><td>Josh Gottheimer</td><td>House (NJ)</td><td>Financial Services</td><td>JPM</td><td>Purchase</td><td>$15K - $50K</td><td>12d</td><td><span class="badge STRONG_BUY">1.5× MATCH</span></td></tr>
+              <tr><td>John Hickenlooper</td><td>Senate (CO)</td><td>Commerce &amp; Transport</td><td>TSLA</td><td>Sale</td><td>$100K - $250K</td><td>30d</td><td><span class="badge STRONG_SELL">SELL SIGNAL</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: War & Macro Flow -->
+    <div class="tab-pane" id="tab-3">
+      <div class="grid-3">
+        <div class="callout blue"><strong>Hop 1: Commodity Shock</strong><br/>Crude Oil (CL=F) +14.0% on Strait of Hormuz bottleneck risk.</div>
+        <div class="callout amber"><strong>Hop 2: Shipping &amp; Logistics</strong><br/>Tanker rates &amp; maritime insurance +45.0% detour surcharge.</div>
+        <div class="callout red"><strong>Hop 3: Central Bank Rates</strong><br/>+40 bps CPI shock → Hawkish Fed stance → Multiple drag on high-PE tech.</div>
+      </div>
+      <div class="card">
+        <h3>🌍 Causal Transmission: Middle East Conflict → Oil → Inflation → Rates → Sectors</h3>
+        <div id="warSankey" style="height:370px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Alt Data, GEX & Squeeze -->
+    <div class="tab-pane" id="tab-4">
+      <div class="grid-2">
+        <div class="card">
+          <h3>🛰️ Satellite Parking Lots, Card Spend &amp; Weather</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ticker</th><th>Parking Fill</th><th>Card Spend</th><th>New Stores</th><th>Weather Drag</th><th>X Viral</th></tr></thead>
+              <tbody>
+                <tr><td>COST</td><td>118.0%</td><td>+8.2%</td><td>+28</td><td>0.0%</td><td>0.35</td></tr>
+                <tr><td>WMT</td><td>112.0%</td><td>+6.5%</td><td>+45</td><td>0.0%</td><td>0.20</td></tr>
+                <tr><td>AMZN</td><td>105.0%</td><td>+11.0%</td><td>+80</td><td>-2.0%</td><td>0.40</td></tr>
+                <tr><td>TSLA</td><td>102.0%</td><td>+3.5%</td><td>+60</td><td>0.0%</td><td>0.65</td></tr>
+                <tr><td>XOM</td><td>100.0%</td><td>+4.0%</td><td>+5</td><td>-15.0%</td><td>0.10</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🩳 Short Squeeze &amp; Options GEX Radar</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ticker</th><th>Short % Float</th><th>Days Cover</th><th>Borrow Fee</th><th>GEX / Whale</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>UPST</td><td>31.2%</td><td>7.1d</td><td>42.0%</td><td>-$18M</td><td><span class="badge STRONG_SELL">EXTREME SQUEEZE</span></td></tr>
+                <tr><td>CVNA</td><td>26.5%</td><td>6.8d</td><td>34.0%</td><td>-$24M</td><td><span class="badge STRONG_SELL">EXTREME SQUEEZE</span></td></tr>
+                <tr><td>NVDA</td><td>1.2%</td><td>0.8d</td><td>0.4%</td><td>+$42M 🐳</td><td><span class="badge STRONG_BUY">WHALE SWEEP</span></td></tr>
+                <tr><td>TSLA</td><td>7.8%</td><td>3.2d</td><td>4.5%</td><td>-$38M 🐳</td><td><span class="badge NEUTRAL">NEG GEX VOL</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: Monte Carlo -->
+    <div class="tab-pane" id="tab-5">
+      <div class="card">
+        <h3>🎲 Monte Carlo 10,000-Path Equity Fan Chart (30-Day Horizon)</h3>
+        <div id="mcChart" style="height:340px;"></div>
+      </div>
+      <div class="card">
+        <h3>💥 Historical Crash Survival Matrix</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Crash Scenario</th><th>Duration</th><th>Portfolio Drop</th><th>Est. Equity Bottom</th></tr></thead>
+            <tbody>
+              <tr><td>2020 Covid Flash Crash</td><td>23 Days</td><td>-26.0%</td><td>$74,000</td></tr>
+              <tr><td>2008 Lehman GFC Freeze</td><td>60 Days</td><td>-43.0%</td><td>$57,000</td></tr>
+              <tr><td>1973 OPEC Oil Stagflation</td><td>45 Days</td><td>-14.0%</td><td>$86,000</td></tr>
+              <tr><td>2022 Fed Rate Hike Compression</td><td>90 Days</td><td>-19.0%</td><td>$81,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: Paper Broker -->
+    <div class="tab-pane" id="tab-6">
+      <div class="grid-2">
+        <div class="card">
+          <h3>📝 Simulated Order Entry (Stocks &amp; Commodities)</h3>
+          <div style="display:flex; flex-direction:column; gap:10px; max-width:340px;">
+            <select id="orderTicker"></select>
+            <select id="orderSide"><option value="BUY">BUY</option><option value="SELL">SELL (T+2 Clearing Lock)</option></select>
+            <input type="number" id="orderShares" value="10" min="1" max="5000" />
+            <button class="btn-primary" onclick="placeOrder()">⚡ Execute Paper Order</button>
+            <div id="orderMsg" style="font-size:0.8rem;"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>💼 Open Positions (Max 25% Single-Sector Rule)</h3>
+          <div class="table-wrap"><table id="positionsTable"></table></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const FACTOR_DEFS = [
+      { key: "pol", label: "🏛️ Politician Alpha", val: 0.20 },
+      { key: "geo", label: "🌍 Geopolitical War Flow", val: 0.15 },
+      { key: "val", label: "💎 Valuation (DCF)", val: 0.15 },
+      { key: "alt", label: "🛰️ Satellite / Alt Data", val: 0.10 },
+      { key: "day", label: "⏱️ Intraday EOD Flow", val: 0.10 },
+      { key: "mac", label: "🌐 Macro (DXY/Rates)", val: 0.10 },
+      { key: "sen", label: "💬 Sentiment (X/Reddit)", val: 0.10 },
+      { key: "sup", label: "📦 Supply Chain", val: 0.05 },
+      { key: "sea", label: "📅 Seasonality", val: 0.05 }
+    ];
+
+    const ASSETS = [
+      { ticker:"NVDA", sector:"Technology",  price:138.40, pol:0.82, geo:-0.15, val:0.42, alt:0.55, day:0.68, mac:0.15, sen:0.72, sup:0.60, sea:0.45 },
+      { ticker:"LMT",  sector:"Defense",     price:524.10, pol:0.76, geo: 0.84, val:0.58, alt:0.25, day:0.35, mac:0.22, sen:0.30, sup:0.40, sea:0.32 },
+      { ticker:"XOM",  sector:"Energy",      price:119.85, pol:0.64, geo: 0.88, val:0.66, alt:0.18, day:0.42, mac:0.35, sen:0.25, sup:0.75, sea:0.28 },
+      { ticker:"RTX",  sector:"Defense",     price:122.30, pol:0.61, geo: 0.80, val:0.48, alt:0.20, day:0.28, mac:0.18, sen:0.22, sup:0.38, sea:0.30 },
+      { ticker:"MSFT", sector:"Technology",  price:428.50, pol:0.54, geo:-0.10, val:0.52, alt:0.40, day:0.45, mac:0.12, sen:0.48, sup:0.45, sea:0.38 },
+      { ticker:"AMZN", sector:"Consumer",    price:209.75, pol:0.38, geo:-0.35, val:0.55, alt:0.68, day:0.52, mac:0.05, sen:0.50, sup:0.20, sea:0.48 },
+      { ticker:"JPM",  sector:"Financials",  price:241.20, pol:0.44, geo: 0.10, val:0.62, alt:0.30, day:0.30, mac:0.48, sen:0.28, sup:0.15, sea:0.25 },
+      { ticker:"CL=F", sector:"Commodities", price:74.60,  pol:0.25, geo: 0.92, val:0.30, alt:0.15, day:0.48, mac:0.40, sen:0.45, sup:0.85, sea:0.25 },
+      { ticker:"GC=F", sector:"Commodities", price:2685.0, pol:0.30, geo: 0.86, val:0.40, alt:0.20, day:0.32, mac:0.55, sen:0.50, sup:0.50, sea:0.35 },
+      { ticker:"AAPL", sector:"Technology",  price:232.90, pol:0.15, geo:-0.25, val:0.35, alt:0.32, day:0.38, mac:0.08, sen:0.42, sup:0.30, sea:0.40 },
+      { ticker:"TSLA", sector:"Automotive",  price:342.80, pol:-0.45,geo:-0.48, val:-0.35,alt:0.38, day:0.62, mac:-0.22,sen:0.65, sup:-0.30,sea:0.20 }
+    ];
+
+    let horizon = "DAY_TRADE";
+    let weights = Object.fromEntries(FACTOR_DEFS.map(f => [f.key, f.val]));
+    let evaluated = [];
+    let settledCash = 100000;
+    let unsettledCash = 0;
+    let positions = {};
+
+    const DARK_CFG = {
+      paper_bgcolor: "#131924",
+      plot_bgcolor: "#0b0e14",
+      font: { color: "#e5e7eb", family: "SF Mono, Courier New, monospace", size: 11 }
+    };
+
+    function initSliders() {
+      const box = document.getElementById("sliders");
+      box.innerHTML = FACTOR_DEFS.map(f => `
+        <div class="slider-row">
+          <div class="slider-head"><span>${f.label}</span><span id="val-${f.key}">${f.val.toFixed(2)}</span></div>
+          <input type="range" min="0" max="1" step="0.05" value="${f.val}" oninput="onSlide('${f.key}', this.value)" />
+        </div>
+      `).join("");
+
+      document.getElementById("orderTicker").innerHTML = ASSETS.map(a => `<option value="${a.ticker}">${a.ticker} ($${a.price.toFixed(2)}) — ${a.sector}</option>`).join("");
+    }
+
+    function onSlide(key, val) {
+      weights[key] = parseFloat(val);
+      document.getElementById(`val-${key}`).textContent = weights[key].toFixed(2);
+      recompute();
+    }
+
+    function setHorizon(mode) {
+      horizon = mode;
+      document.getElementById("btnDay").classList.toggle("active", mode === "DAY_TRADE");
+      document.getElementById("btnLong").classList.toggle("active", mode === "LONG_TERM");
+      document.getElementById("headerMeta").textContent = `MODE: INTERACTIVE PREVIEW | HORIZON: ${horizon} | SETTLEMENT: T+2`;
+      recompute();
+    }
+
+    function openTab(idx, btn) {
+      document.querySelectorAll(".tab-pane").forEach((p, i) => p.classList.toggle("active", i === idx));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (idx === 3) renderWarSankey();
+      if (idx === 5) renderMonteCarlo();
+    }
+
+    function recompute() {
+      const fw = { ...weights };
+      if (horizon === "DAY_TRADE") { fw.day *= 2; fw.sen *= 1.5; fw.val *= 0.5; }
+      else { fw.val *= 2; fw.mac *= 1.5; fw.day *= 0.2; }
+      const sumW = Object.values(fw).reduce((a, b) => a + b, 0) || 1;
+
+      // Cross-sectional rank per factor
+      const keys = Object.keys(fw);
+      const ranks = {};
+      keys.forEach(k => {
+        const sorted = [...ASSETS].map(a => a[k]).sort((a, b) => a - b);
+        ranks[k] = ASSETS.map(a => (sorted.indexOf(a[k]) + 1) / ASSETS.length);
+      });
+
+      evaluated = ASSETS.map((a, idx) => {
+        let score = 0;
+        keys.forEach(k => { score += ranks[k][idx] * (fw[k] / sumW) * 100; });
+        score = Math.round(score * 10) / 10;
+        const signal = score >= 75 ? "STRONG_BUY" : score >= 60 ? "BUY" : score >= 40 ? "NEUTRAL" : score >= 25 ? "UNDERWEIGHT" : "STRONG_SELL";
+        const gainPct = Math.round((score / 10) * (horizon === "DAY_TRADE" ? 1.2 : 3.8) * 10) / 10;
+        const holdDays = horizon === "DAY_TRADE" ? (score >= 70 ? 1 : 2) : 14;
+        const dailyVel = (Math.pow(1 + gainPct / 100, 1 / holdDays) - 1) * 100;
+        const threeCycle = (Math.pow(1 + gainPct / 100, 3) - 1) * 100;
+        return {
+          ...a, score, signal, gainPct, holdDays,
+          dailyVel: dailyVel.toFixed(2),
+          targetExit: (a.price * (1 + gainPct / 100)).toFixed(2),
+          stopLoss: (a.price * (1 - (gainPct * 0.4) / 100)).toFixed(2),
+          threeCycle: threeCycle.toFixed(1)
+        };
+      }).sort((a, b) => b.score - a.score);
+
+      renderTables();
+      renderIOSankey();
+      renderRadar();
+    }
+
+    function renderTables() {
+      document.getElementById("screenerTable").innerHTML = `
+        <thead><tr><th>Ticker</th><th>Price</th><th>Score</th><th>Signal</th><th>Politician</th><th>War Flow</th><th>Valuation</th><th>Intraday</th><th>Velocity</th><th>Sell Target</th><th>Sector</th></tr></thead>
+        <tbody>${evaluated.map(e => `
+          <tr>
+            <td><strong>${e.ticker}</strong></td><td>$${e.price.toFixed(2)}</td><td>${e.score}</td>
+            <td><span class="badge ${e.signal}">${e.signal}</span></td>
+            <td>${e.pol}</td><td>${e.geo}</td><td>${e.val}</td><td>${e.day}</td>
+            <td>${e.dailyVel}%/d</td><td>$${e.targetExit}</td><td>${e.sector}</td>
+          </tr>`).join("")}
+        </tbody>`;
+
+      document.getElementById("velocityTable").innerHTML = `
+        <thead><tr><th>Ticker</th><th>Price</th><th>Target Gain</th><th>Window</th><th>Daily Velocity</th><th>Exit Target</th><th>Stop Loss</th><th>3-Cycle Compound</th></tr></thead>
+        <tbody>${evaluated.map(e => `
+          <tr>
+            <td><strong>${e.ticker}</strong></td><td>$${e.price.toFixed(2)}</td><td>+${e.gainPct}%</td>
+            <td>${e.holdDays}d</td><td style="color:#38bdf8;"><strong>${e.dailyVel}%/day</strong></td>
+            <td style="color:#10b981;">$${e.targetExit}</td><td style="color:#ef4444;">$${e.stopLoss}</td>
+            <td>+${e.threeCycle}%</td>
+          </tr>`).join("")}
+        </tbody>`;
+
+      const sel = document.getElementById("radarSelect");
+      const prev = sel.value;
+      sel.innerHTML = evaluated.map(e => `<option value="${e.ticker}">${e.ticker} (${e.score})</option>`).join("");
+      if (prev && evaluated.some(e => e.ticker === prev)) sel.value = prev;
+    }
+
+    function renderIOSankey() {
+      const top = evaluated.slice(0, 4);
+      Plotly.newPlot("ioSankey", [{
+        type: "sankey",
+        node: {
+          pad: 14, thickness: 18,
+          label: ["Politician Alpha", "War / Macro", "Valuation", "Alt & Intraday", "Composite Engine", ...top.map(t => `${t.ticker} (${t.score})`)],
+          color: ["#f59e0b", "#ef4444", "#38bdf8", "#a855f7", "#eab308", "#10b981", "#10b981", "#34d399", "#34d399"]
+        },
+        link: {
+          source: [0, 1, 2, 3, 4, 4, 4, 4],
+          target: [4, 4, 4, 4, 5, 6, 7, 8],
+          value: [
+            Math.max(2, weights.pol * 100),
+            Math.max(2, (weights.geo + weights.mac) * 100),
+            Math.max(2, weights.val * 100),
+            Math.max(2, (weights.alt + weights.day + weights.sen) * 100),
+            ...top.map(t => Math.max(10, t.score))
+          ]
+        }
+      }], { ...DARK_CFG, margin: { l: 8, r: 8, t: 10, b: 10 } }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderRadar() {
+      const tk = document.getElementById("radarSelect").value || evaluated[0].ticker;
+      const e = evaluated.find(x => x.ticker === tk) || evaluated[0];
+      const vals = [e.pol, e.geo, e.val, e.alt, e.day].map(v => (v + 1) * 50);
+      Plotly.newPlot("radarChart", [{
+        type: "scatterpolar",
+        r: vals,
+        theta: ["Politician", "War Flow", "Valuation", "Alt Data", "Intraday"],
+        fill: "toself",
+        line: { color: "#f59e0b", width: 2 }
+      }], {
+        ...DARK_CFG,
+        polar: { bgcolor: "#0b0e14", radialaxis: { visible: true, range: [0, 100], gridcolor: "#263042" } },
+        margin: { l: 30, r: 30, t: 16, b: 16 }
+      }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderWarSankey() {
+      Plotly.newPlot("warSankey", [{
+        type: "sankey",
+        node: {
+          pad: 15, thickness: 20,
+          label: ["Middle East War", "Crude Oil (+14%)", "Tanker Shipping (+45%)", "CPI Inflation (+40bps)", "Energy (XOM)", "Defense (LMT/RTX)", "Gold (GC=F)", "Airlines (DAL)", "High-PE Tech"],
+          color: ["#ef4444", "#f97316", "#eab308", "#e11d48", "#10b981", "#10b981", "#10b981", "#dc2626", "#dc2626"]
+        },
+        link: {
+          source: [0, 0, 1, 1, 2, 3, 3, 3, 3],
+          target: [1, 2, 3, 4, 3, 5, 6, 7, 8],
+          value: [8, 6, 7, 5, 4, 5, 4, 6, 5]
+        }
+      }], { ...DARK_CFG, margin: { l: 10, r: 10, t: 10, b: 10 } }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderMonteCarlo() {
+      const days = Array.from({ length: 31 }, (_, i) => i);
+      const p90 = days.map(d => 100000 * Math.pow(1.0042, d));
+      const p50 = days.map(d => 100000 * Math.pow(1.0008, d));
+      const p10 = days.map(d => 100000 * Math.pow(0.9965, d));
+      Plotly.newPlot("mcChart", [
+        { x: days, y: p90, name: "90th Pct (Bull)", line: { color: "#10b981", dash: "dash" } },
+        { x: days, y: p50, name: "50th Pct (Median)", line: { color: "#38bdf8", width: 3 } },
+        { x: days, y: p10, name: "10th Pct (Bear)", line: { color: "#ef4444", dash: "dash" } }
+      ], { ...DARK_CFG, xaxis: { title: "Days Ahead" }, yaxis: { title: "Equity ($)" }, margin: { l: 60, r: 16, t: 16, b: 40 } }, { displayModeBar: false, responsive: true });
+    }
+
+    function placeOrder() {
+      const tk = document.getElementById("orderTicker").value;
+      const side = document.getElementById("orderSide").value;
+      const shares = parseInt(document.getElementById("orderShares").value, 10) || 1;
+      const asset = ASSETS.find(a => a.ticker === tk);
+      const fill = side === "BUY" ? asset.price * 1.0005 : asset.price * 0.9995;
+      const total = fill * shares;
+      const msg = document.getElementById("orderMsg");
+
+      if (side === "BUY") {
+        if (settledCash < total) { msg.innerHTML = `<span style="color:#ef4444;">Rejected: Need $${total.toFixed(2)} settled cash.</span>`; return; }
+        settledCash -= total;
+        positions[tk] = positions[tk] || { ticker: tk, sector: asset.sector, shares: 0, avgCost: 0 };
+        const p = positions[tk];
+        p.avgCost = ((p.shares * p.avgCost) + total) / (p.shares + shares);
+        p.shares += shares;
+        msg.innerHTML = `<span style="color:#10b981;">Filled BUY ${shares} ${tk} @ $${fill.toFixed(2)}</span>`;
+      } else {
+        if (!positions[tk] || positions[tk].shares < shares) { msg.innerHTML = `<span style="color:#ef4444;">Rejected: Insufficient shares.</span>`; return; }
+        positions[tk].shares -= shares;
+        if (positions[tk].shares === 0) delete positions[tk];
+        unsettledCash += total;
+        msg.innerHTML = `<span style="color:#f59e0b;">Filled SELL ${shares} ${tk} @ $${fill.toFixed(2)} → $${total.toFixed(2)} locked in T+2 clearing.</span>`;
+      }
+      renderBroker();
+    }
+
+    function renderBroker() {
+      const posArr = Object.values(positions);
+      let mktVal = 0;
+      const secTotals = {};
+      posArr.forEach(p => {
+        const cur = ASSETS.find(a => a.ticker === p.ticker).price;
+        p.mktVal = cur * p.shares;
+        mktVal += p.mktVal;
+        secTotals[p.sector] = (secTotals[p.sector] || 0) + p.mktVal;
+      });
+      const equity = settledCash + unsettledCash + mktVal;
+      const hhi = Object.values(secTotals).reduce((acc, v) => acc + Math.pow((v / equity) * 100, 2), 0);
+
+      document.getElementById("kpiEquity").textContent = `$${equity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById("kpiSettled").textContent = `$${settledCash.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById("kpiUnsettled").textContent = `$${unsettledCash.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById("kpiMktVal").textContent = `$${mktVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById("kpiHHI").textContent = `${Math.round(hhi)} (${hhi > 2500 ? "HIGH" : hhi > 1500 ? "MED" : "LOW"})`;
+
+      document.getElementById("positionsTable").innerHTML = posArr.length ? `
+        <thead><tr><th>Ticker</th><th>Sector</th><th>Shares</th><th>Avg Cost</th><th>Mkt Value</th></tr></thead>
+        <tbody>${posArr.map(p => `<tr><td><strong>${p.ticker}</strong></td><td>${p.sector}</td><td>${p.shares}</td><td>$${p.avgCost.toFixed(2)}</td><td>$${p.mktVal.toFixed(2)}</td></tr>`).join("")}</tbody>
+      ` : `<tbody><tr><td style="color:#9ca3af;">No open positions. Place a paper trade on the left.</td></tr></tbody>`;
+    }
+
+    initSliders();
+    recompute();
+    renderBroker();
+  </script>
+</body>
+</html>

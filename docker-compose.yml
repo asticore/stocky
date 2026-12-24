@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  stocky-ui:
+    build: .
+    container_name: stocky-ui
+    ports:
+      - "8501:8501"
+    environment:
+      - STOCKY_ENV=production
+      - DUCKDB_PATH=/app/data/duckdb/stocky.duckdb
+      - SQLITE_PATH=/app/data/sqlite/simulation.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  stocky-api:
+    build: .
+    container_name: stocky-api
+    command: uvicorn stocky.api.app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      - STOCKY_ENV=production
+      - DUCKDB_PATH=/app/data/duckdb/stocky.duckdb
+      - SQLITE_PATH=/app/data/sqlite/simulation.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
