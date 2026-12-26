@@ -14,10 +14,14 @@ from stocky.factors.institutional_flow import InstitutionalFlowFactor
 from stocky.factors.options_flow import OptionsFlowFactor
 from stocky.factors.short_squeeze import ShortSqueezeFactor
 from stocky.factors.velocity_optimizer import CapitalVelocityOptimizer
+from stocky.factors.structural_weakness import BigShortAnomalyDetector
+from stocky.factors.economy_collapse import EconomicCollapseAnalyzer
 from stocky.ingestion.congress_tracker import CongressTracker
 from stocky.simulation.portfolio_optimizer import PortfolioDiversifier
+from stocky.simulation.capital_tiers import CapitalProgressionEngine
 from stocky.simulation.broker import PaperBroker, COMMODITY_MAP
 from stocky.core.ai_bridge import AIBridge
+from stocky.core.extensions import ExtensionRegistry
 from stocky.learning.trade_learner import TradeLearner
 from stocky.learning.ai_reflector import AIReflector
 from stocky.risk.monte_carlo import MonteCarloStressTester
@@ -83,6 +87,14 @@ def get_monte_carlo(): return MonteCarloStressTester(paths=10000, days=30)
 def get_live_broker(): return AlpacaLiveBroker(is_paper=True)
 @st.cache_resource
 def get_alert_dispatcher(): return AlertDispatcher()
+@st.cache_resource
+def get_big_short(): return BigShortAnomalyDetector()
+@st.cache_resource
+def get_collapse_analyzer(): return EconomicCollapseAnalyzer()
+@st.cache_resource
+def get_capital_tiers(): return CapitalProgressionEngine()
+@st.cache_resource
+def get_extensions(): return ExtensionRegistry()
 
 broker = get_broker()
 geo_engine = get_geo_engine()
@@ -99,6 +111,10 @@ ai_reflector = get_ai_reflector()
 monte_carlo = get_monte_carlo()
 live_broker = get_live_broker()
 alert_dispatcher = get_alert_dispatcher()
+big_short = get_big_short()
+collapse_analyzer = get_collapse_analyzer()
+capital_tiers = get_capital_tiers()
+extensions = get_extensions()
 
 if "active_weights" not in st.session_state:
     st.session_state.active_weights = FactorWeightsModel()
@@ -216,6 +232,10 @@ horizon_mode = st.sidebar.radio(
     options=["DAY_TRADE", "LONG_TERM"],
     format_func=lambda x: "⚡ Day Trading (Intraday & Swing)" if x == "DAY_TRADE" else "⏳ Long Term (Position & DCF)"
 )
+user_capital_override = st.sidebar.number_input(
+    "💰 Active Bet Capital ($ for Tier Gating)",
+    min_value=100.0, max_value=10000000.0, value=1500.0, step=500.0
+)
 
 st.sidebar.divider()
 st.sidebar.markdown("### 🎛️ Factor Weights (Inputs)")
@@ -278,13 +298,16 @@ else:
 tabs = st.tabs([
     "📊 Screener & Flow",
     "⚡ Velocity & When to Sell",
+    "🎯 Big Short & Insurance",
+    "📉 Economy Collapse (USSR/Fiat)",
+    "📈 Capital Tiers & Asset Builder",
     "🏛️ Politician Trades",
     "🌍 War & Macro Flow",
     "🛰️ Alt Data, GEX & Squeeze",
     "🧠 AI Self-Learning",
     "🎲 Monte Carlo Risk",
     "🎮 Paper Broker & T+2",
-    "🤖 AI Advisor & Alerts"
+    "🧩 Skills, LLMs & MCPs"
 ])
 
 # ---------------- TAB 1: Screener & Bloomberg Input->Output Flow ----------------
@@ -399,8 +422,66 @@ with tabs[1]:
     df_v = pd.DataFrame(v_rows)
     st.dataframe(df_v, width="stretch", hide_index=True)
 
-# ---------------- TAB 3: Congressional Insider Trades ----------------
+# ---------------- TAB 3: Big Short & Crash Insurance ----------------
 with tabs[2]:
+    st.subheader("🎯 Steve Eisman / 'Big Short' Structural Weakness & Insurance Hunter")
+    st.caption("Finds hidden divergences (rising delinquencies, refi walls, cash-flow/earnings gaps) and suggests short bets or crash insurance — gated by your capital.")
+
+    prog = capital_tiers.evaluate_progression(user_capital_override)
+    if not prog["can_buy_insurance"]:
+        st.warning(f"🔒 **Capital Gate Active**: Current bet capital is `${user_capital_override:,.0f}` (Tier {prog['tier_number']}). Need at least `$2,500` to unlock inverse ETFs / crash insurance puts, and `$25,000` for direct shorts.")
+    else:
+        st.success(f"✅ **Hedge & Insurance Unlocked** (Tier {prog['tier_number']}: {prog['tier_name']})")
+
+    anomalies = big_short.scan_anomalies(available_capital=user_capital_override)
+    st.dataframe(pd.DataFrame(anomalies), width="stretch", hide_index=True)
+
+# ---------------- TAB 4: Economy Collapse Analyzer (USSR / Fiat) ----------------
+with tabs[3]:
+    st.subheader("📉 Sovereign & Economic Collapse Analyzer (USSR / Hyperinflation Benchmarks)")
+    st.caption("Evaluates currency debasement, debt spirals, and systemic breakdown to protect purchasing power by rotating from paper fiat into real assets.")
+
+    econ_rows = collapse_analyzer.analyze_economies()
+    st.dataframe(pd.DataFrame(econ_rows), width="stretch", hide_index=True)
+
+    fig_col = px.bar(
+        pd.DataFrame(econ_rows), x="fragility_score", y="economy", orientation="h",
+        color="fragility_score", color_continuous_scale=["#10b981", "#f59e0b", "#ef4444"],
+        title="Sovereign Fragility Score (0 = Stable, 100 = 1991 USSR Collapse)"
+    )
+    fig_col.update_layout(height=310, **DARK_LAYOUT)
+    st.plotly_chart(fig_col, width="stretch")
+
+    st.markdown("#### 📜 Historical Collapse Playbooks (What Went Worthless vs. What Preserved Wealth)")
+    st.dataframe(pd.DataFrame(collapse_analyzer.get_historical_templates()), width="stretch", hide_index=True)
+
+# ---------------- TAB 5: Capital Tiers & Asset Accumulation ----------------
+with tabs[4]:
+    st.subheader("📈 Capital Progression & Fluctuation-to-Asset Builder")
+    st.caption("Overall goal: Leverage market fluctuations trading back and forth to accumulate more real, lasting assets — unlocking advanced strategies only when capital qualifies.")
+
+    prog = capital_tiers.evaluate_progression(user_capital_override)
+    p1, p2, p3, p4 = st.columns(4)
+    p1.metric("Current Tier", f"Tier {prog['tier_number']}")
+    p2.metric("Active Capital", f"${prog['current_capital']:,.2f}")
+    p3.metric("Next Milestone", prog["next_tier_name"])
+    p4.metric("Needed to Unlock", f"${prog['dollars_to_next_tier']:,.2f}")
+
+    st.progress(int(prog["progress_pct"]) / 100.0, text=f"Progress to {prog['next_tier_name']}: {prog['progress_pct']}%")
+    st.info(f"**Development Playbook**: {prog['development_focus']}")
+
+    u_col, l_col = st.columns(2)
+    with u_col:
+        st.markdown("#### ✅ Unlocked Strategies")
+        for s in prog["unlocked_strategies"]:
+            st.write(f"- {s}")
+    with l_col:
+        st.markdown("#### 🔒 Locked Until Higher Capital")
+        for s in prog["locked_strategies"]:
+            st.write(f"- {s}")
+
+# ---------------- TAB 6: Congressional Insider Trades ----------------
+with tabs[5]:
     st.subheader("🏛️ US Congressional Disclosures (STOCK Act Filings)")
     st.caption("House & Senate trades weighted by committee oversight jurisdiction (1.5x boost) and filing lag decay.")
 
@@ -428,8 +509,8 @@ with tabs[2]:
     else:
         st.info("No filings matching filter.")
 
-# ---------------- TAB 4: Geopolitical War & Flow ----------------
-with tabs[3]:
+# ---------------- TAB 7: Geopolitical War & Flow ----------------
+with tabs[6]:
     st.subheader("🌍 Geopolitical War & Causal Flow-on Cascades")
     flow_data = geo_engine.get_flow_tree("middle_east_conflict")
     st.markdown(f"#### 📍 Active Macro Shock: `{flow_data['root_event']}` (Intensity: {flow_data['intensity']*100:.0f}%)")
@@ -454,8 +535,8 @@ with tabs[3]:
     fig_flow.update_layout(title_text="War → Oil → Inflation → Rates → Sector Rotation", height=380, **DARK_LAYOUT)
     st.plotly_chart(fig_flow, width="stretch")
 
-# ---------------- TAB 5: Alt Data, Intraday, Options GEX & Short Squeeze ----------------
-with tabs[4]:
+# ---------------- TAB 8: Alt Data, Intraday, Options GEX & Short Squeeze ----------------
+with tabs[7]:
     st.subheader("🛰️ Alternative Data, Options GEX, Dark Pools & Short Squeeze Radar")
 
     top_l, top_r = st.columns(2)
@@ -526,8 +607,8 @@ with tabs[4]:
             })
         st.dataframe(pd.DataFrame(sq_rows), width="stretch", hide_index=True)
 
-# ---------------- TAB 6: Self-Learning & AI Post-Mortem ----------------
-with tabs[5]:
+# ---------------- TAB 9: Self-Learning & AI Post-Mortem ----------------
+with tabs[8]:
     st.subheader("🧠 Reinforcement Learning & AI Trade Post-Mortem")
     attr_info = trade_learner.compute_factor_attribution()
 
@@ -556,8 +637,8 @@ with tabs[5]:
             for act in audit["corrective_actions"]:
                 st.write(f"- {act}")
 
-# ---------------- TAB 7: Monte Carlo 10k & Crash Stress-Test ----------------
-with tabs[6]:
+# ---------------- TAB 10: Monte Carlo 10k & Crash Stress-Test ----------------
+with tabs[9]:
     st.subheader("🎲 Monte Carlo 10,000-Path Stress Test & Historical Crash Replay")
     mc_res = monte_carlo.run_simulation(current_equity=portfolio.total_equity)
 
@@ -578,8 +659,8 @@ with tabs[6]:
     st.markdown("#### 💥 Historical Crash Survival Matrix")
     st.dataframe(pd.DataFrame(mc_res["historical_scenarios"]), width="stretch", hide_index=True)
 
-# ---------------- TAB 8: Simulation Broker & Commodities ----------------
-with tabs[7]:
+# ---------------- TAB 11: Simulation Broker & Commodities ----------------
+with tabs[10]:
     st.subheader("🎮 Paper Broker & Commodity Trading (T+2 Clearing)")
     b1, b2 = st.columns([1, 2])
     with b1:
@@ -606,11 +687,53 @@ with tabs[7]:
     st.divider()
     st.markdown(f"**⏳ T+2 Settlement Queue**: Settled Cash `${portfolio.settled_cash:,.2f}` | Locked in T+2 Clearing `${portfolio.unsettled_cash:,.2f}`")
 
-# ---------------- TAB 9: AI Advisor, Live Broker & Alerts ----------------
-with tabs[8]:
-    st.subheader("🤖 AI Quantitative Advisor, Live Broker & Alerts")
-    col_ai, col_exec = st.columns(2)
+# ---------------- TAB 12: Pluggable Skills, LLMs, MCPs & Alerts ----------------
+with tabs[11]:
+    st.subheader("🧩 Pluggable Skills, LLMs, MCP Servers & Alerts")
+    ext_data = extensions.list_all()
 
+    e1, e2, e3 = st.columns(3)
+    with e1:
+        st.markdown("#### 🤖 Attached LLMs")
+        st.dataframe(pd.DataFrame(ext_data.get("llms", [])), width="stretch", hide_index=True)
+        with st.form("add_llm_form"):
+            llm_name = st.text_input("LLM Name", placeholder="e.g. DeepSeek R1 Local")
+            llm_provider = st.selectbox("Provider", ["ollama", "openai", "anthropic", "gemini", "custom"])
+            llm_model = st.text_input("Model ID", placeholder="deepseek-r1:14b")
+            llm_url = st.text_input("Endpoint", value="http://localhost:11434/api/generate")
+            if st.form_submit_button("➕ Attach LLM"):
+                if llm_name and llm_model:
+                    extensions.add_llm(llm_name.lower().replace(" ", "-"), llm_name, llm_provider, llm_url, llm_model)
+                    st.success(f"Attached {llm_name}")
+                    st.rerun()
+
+    with e2:
+        st.markdown("#### 🔌 Attached MCP Servers")
+        st.dataframe(pd.DataFrame(ext_data.get("mcps", [])), width="stretch", hide_index=True)
+        with st.form("add_mcp_form"):
+            mcp_name = st.text_input("MCP Name", placeholder="e.g. Polygon Options MCP")
+            mcp_transport = st.selectbox("Transport", ["stdio", "sse"])
+            mcp_cmd = st.text_input("Command / URL", placeholder="npx -y polygon-mcp")
+            if st.form_submit_button("➕ Attach MCP"):
+                if mcp_name and mcp_cmd:
+                    extensions.add_mcp(mcp_name.lower().replace(" ", "-"), mcp_name, mcp_transport, mcp_cmd, ["custom_tools"])
+                    st.success(f"Attached {mcp_name}")
+                    st.rerun()
+
+    with e3:
+        st.markdown("#### 🧠 Installed Skills")
+        st.dataframe(pd.DataFrame(ext_data.get("skills", [])), width="stretch", hide_index=True)
+        with st.form("add_skill_form"):
+            sk_name = st.text_input("Skill Name", placeholder="e.g. Housing Delinquency Radar")
+            sk_trigger = st.text_input("Trigger / Rule", placeholder="Alert when 90d defaults > 6%")
+            if st.form_submit_button("➕ Add Skill"):
+                if sk_name and sk_trigger:
+                    extensions.add_skill(sk_name.lower().replace(" ", "-"), sk_name, sk_trigger)
+                    st.success(f"Added skill {sk_name}")
+                    st.rerun()
+
+    st.divider()
+    col_ai, col_exec = st.columns(2)
     with col_ai:
         st.markdown("#### 🧠 AI Trade Thesis Generator")
         ai_ticker = st.selectbox("Select Asset", options=tickers)

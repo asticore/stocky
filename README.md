@@ -1,10 +1,10 @@
 # 📈 Stocky // Advanced Quantitative Workstation & Simulation Engine
 
-> **Self-Hosted Multi-Factor Stock & Commodity Trading Terminal, Causal Flow Engine, and Compounding Velocity Optimizer**
+> **Mission**: Build and accumulate real, lasting assets by deploying capital across market fluctuations — trading back and forth through volatility cycles until more productive and hard assets are owned.
 
 🌐 **Live Interactive Visual Preview**: [`https://asticore.github.io/stocky/`](https://asticore.github.io/stocky/) *(enable GitHub Pages → Deploy from branch `main` / `/docs` in repo Settings, or open [`docs/index.html`](docs/index.html) locally)*
 
-Stocky is an open-source, local quantitative trading terminal modeled after institutional research desks. It combines multi-source signal ingestion—**US Congressional STOCK Act disclosures**, **Geopolitical War & Flow-on Cascades (Middle East/Iran -> Oil -> Rates -> Sectors)**, **Alternative Data (Satellite parking lot fill, credit card spend velocity, store openings)**, **Intraday Diurnal Flow (Morning dip vs. Power Hour ramp)**, **Macro Regimes (DXY, 10Y Yields)**, and **Intrinsic Valuation (DCF, F-Score)**—into a unified station with realistic **T+2 clearing settlement**, direct **Commodity trading**, and a **Capital Compounding Velocity Optimizer**.
+Stocky is an open-source, self-hosted quantitative trading terminal modeled after institutional research desks. It detects undervalued growth plays, **Steve Eisman-style "Big Short" structural weaknesses & crash insurance**, and **sovereign economic collapse risks (like the 1991 USSR ruble collapse)** — while respecting your **actual capital tier** so it only recommends strategies you have enough capital in the bet to execute and coaches you up the ladder. It also supports plugging in custom **Skills, LLMs, and MCP servers**. It combines multi-source signal ingestion—**US Congressional STOCK Act disclosures**, **Geopolitical War & Flow-on Cascades (Middle East/Iran -> Oil -> Rates -> Sectors)**, **Alternative Data (Satellite parking lot fill, credit card spend velocity, store openings)**, **Intraday Diurnal Flow (Morning dip vs. Power Hour ramp)**, **Macro Regimes (DXY, 10Y Yields)**, and **Intrinsic Valuation (DCF, F-Score)**—into a unified station with realistic **T+2 clearing settlement**, direct **Commodity trading**, and a **Capital Compounding Velocity Optimizer**.
 
 ---
 
@@ -94,9 +94,19 @@ flowchart TD
    - 5-Year automated Discounted Cash Flow model with dynamic terminal value.
    - 9-point Piotroski F-Score evaluating balance sheet health.
 
-9. **🤖 AI Quantitative Advisor Bridge (`ai_bridge.py`)**:
-   - Built-in hook to connect local Ollama models (`llama3`, `mistral`) or cloud LLM APIs (OpenAI / Claude / Webhooks).
-   - Synthesizes automated trade theses, confidence ratings, and position sizing guidelines.
+9. **🤖 Pluggable Skills, LLMs & MCP Servers (`extensions.py` & `config/extensions.json`)**:
+   - Attach multiple **LLMs** (local Ollama, OpenAI, Anthropic, Gemini, custom endpoints), **MCP Servers** (Capitol Trades MCP, SEC EDGAR MCP, FRED MCP), and **custom quantitative Skills** directly from the terminal UI.
+
+10. **🎯 Steve Eisman / "Big Short" Structural Weakness & Crash Insurance (`structural_weakness.py`)**:
+    - Hunts for hidden anomalies and divergences where surface prices look calm while delinquencies, refinancing walls, or cash-flow/earnings gaps deteriorate.
+    - Suggests asymmetric bets against fragile sectors (Inverse ETFs like `SQQQ`/`SRS`/`SH`, defined-risk OTM puts, tail-risk crash insurance).
+
+11. **📉 Sovereign & Economic Collapse Analyzer (`economy_collapse.py`)**:
+    - Benchmarks modern economies against historic collapses (**1991 USSR Ruble Collapse**, **1923 Weimar Hyperinflation**, **2001 Argentina Default**, **2008 Iceland**) to measure fiat debasement risk and guide rotation out of failing paper currency into real, productive assets.
+
+12. **📈 Capital-Gated Progression & Asset Accumulation (`capital_tiers.py`)**:
+    - Enforces realistic capital gates so Stocky never suggests shorts, options insurance, or PDT day trading until you have enough capital in the bet (`$2,500` unlocks inverse ETFs & crash insurance; `$25,000` clears PDT & unlocks direct shorting; `$100,000+` unlocks full macro hedge & real-asset sweep).
+    - Guides step-by-step development: leveraging market fluctuations trading back and forth to grow capital and own more real assets.
 
 ---
 

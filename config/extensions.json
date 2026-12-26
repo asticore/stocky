@@ -1,0 +1,80 @@
+{
+  "llms": [
+    {
+      "id": "ollama-llama3",
+      "name": "Local Ollama (Llama 3 8B)",
+      "provider": "ollama",
+      "endpoint": "http://localhost:11434/api/generate",
+      "model": "llama3:8b",
+      "enabled": true,
+      "role": "Fast trade thesis & daily self-reflection"
+    },
+    {
+      "id": "openai-gpt4o",
+      "name": "OpenAI GPT-4o",
+      "provider": "openai",
+      "endpoint": "https://api.openai.com/v1/chat/completions",
+      "model": "gpt-4o",
+      "enabled": false,
+      "role": "Deep macro & Big Short anomaly research"
+    },
+    {
+      "id": "anthropic-claude",
+      "name": "Anthropic Claude Sonnet",
+      "provider": "anthropic",
+      "endpoint": "https://api.anthropic.com/v1/messages",
+      "model": "claude-3-5-sonnet-latest",
+      "enabled": false,
+      "role": "Risk audit & methodology critique"
+    }
+  ],
+  "mcps": [
+    {
+      "id": "mcp-capitol-trades",
+      "name": "Capitol Trades MCP",
+      "transport": "stdio",
+      "command": "npx -y mcp-capitol-trades",
+      "enabled": true,
+      "capabilities": ["congress_filings", "committee_lookup"]
+    },
+    {
+      "id": "mcp-sec-edgar",
+      "name": "SEC EDGAR Filings MCP",
+      "transport": "stdio",
+      "command": "uvx sec-edgar-mcp",
+      "enabled": true,
+      "capabilities": ["10k_parser", "balance_sheet_red_flags", "insider_form4"]
+    },
+    {
+      "id": "mcp-fred-macro",
+      "name": "FRED Macro Data MCP",
+      "transport": "sse",
+      "command": "http://localhost:8090/sse",
+      "enabled": false,
+      "capabilities": ["yield_curve", "cpi_series", "debt_to_gdp"]
+    }
+  ],
+  "skills": [
+    {
+      "id": "skill-big-short",
+      "name": "Eisman Bubble & Credit Fragility Scanner",
+      "trigger": "Detect rising delinquencies, cash-flow/earnings divergence, and CDS blowouts",
+      "enabled": true,
+      "path": "stocky/factors/structural_weakness.py"
+    },
+    {
+      "id": "skill-sovereign-collapse",
+      "name": "Sovereign & Currency Collapse Analyzer",
+      "trigger": "Compare macro stress against 1991 USSR / Weimar / Argentina collapse templates",
+      "enabled": true,
+      "path": "stocky/factors/economy_collapse.py"
+    },
+    {
+      "id": "skill-asset-compounding",
+      "name": "Fluctuation-to-Asset Accumulator",
+      "trigger": "Rotate trading profits into real/productive assets across volatility swings",
+      "enabled": true,
+      "path": "stocky/simulation/capital_tiers.py"
+    }
+  ]
+}
