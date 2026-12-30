@@ -27,6 +27,7 @@ from stocky.learning.ai_reflector import AIReflector
 from stocky.risk.monte_carlo import MonteCarloStressTester
 from stocky.execution.live_broker import AlpacaLiveBroker
 from stocky.alerts.dispatcher import AlertDispatcher
+from stocky.evaluation.forward_test import ForwardTester
 
 # Page configuration
 st.set_page_config(
@@ -95,6 +96,8 @@ def get_collapse_analyzer(): return EconomicCollapseAnalyzer()
 def get_capital_tiers(): return CapitalProgressionEngine()
 @st.cache_resource
 def get_extensions(): return ExtensionRegistry()
+@st.cache_resource
+def get_forward_tester(): return ForwardTester()
 
 broker = get_broker()
 geo_engine = get_geo_engine()
@@ -115,6 +118,7 @@ big_short = get_big_short()
 collapse_analyzer = get_collapse_analyzer()
 capital_tiers = get_capital_tiers()
 extensions = get_extensions()
+fund = get_forward_tester()
 
 if "active_weights" not in st.session_state:
     st.session_state.active_weights = FactorWeightsModel()
@@ -307,7 +311,8 @@ tabs = st.tabs([
     "🧠 AI Self-Learning",
     "🎲 Monte Carlo Risk",
     "🎮 Paper Broker & T+2",
-    "🧩 Skills, LLMs & MCPs"
+    "🧩 Skills, LLMs & MCPs",
+    "🧪 Fund & Self-Test"
 ])
 
 # ---------------- TAB 1: Screener & Bloomberg Input->Output Flow ----------------
@@ -756,3 +761,89 @@ with tabs[11]:
                 thesis="Politician alpha + geopolitical tailwind + high compounding velocity."
             )
             st.success(f"Dispatched → macOS: {d_res['macos']} | Discord: {d_res['discord']} | Telegram: {d_res['telegram']}")
+
+# ---------------- TAB 13: Fund & Methodology Self-Test ----------------
+with tabs[12]:
+    st.subheader("🧪 Demo Fund & Methodology Self-Test")
+    st.caption("Logs predictions before the outcome is known, invests demo money with the $30 fee per trade, settles against real prices, and grades whether the methodology actually has an edge.")
+
+    f_sum = fund.fund_summary()
+    f1, f2, f3, f4, f5 = st.columns(5)
+    f1.metric("Start Cash", f"${f_sum['start_cash']:,.2f}")
+    f2.metric("Demo Cash", f"${f_sum['cash']:,.2f}")
+    f3.metric("Invested (Cost)", f"${f_sum['invested_at_cost']:,.2f}")
+    f4.metric("Realised Net P&L", f"${f_sum['realised_net_pnl']:,.2f}")
+    f5.metric("Fund Return", f"{f_sum['return_pct']}%")
+
+    rep = fund.report()
+    verdict = rep.get("verdict", "")
+    if verdict.startswith("EDGE SHOWN"):
+        st.success(f"**Verdict**: {verdict}")
+    elif verdict.startswith("NOT ENOUGH DATA"):
+        st.info(f"**Verdict**: {verdict}")
+    else:
+        st.warning(f"**Verdict**: {verdict}")
+
+    ft_left, ft_right = st.columns([1, 1.5])
+    with ft_left:
+        st.markdown("#### 📝 Open Prediction (Invest Demo Money)")
+        with st.form("forward_open_form"):
+            ft_ticker = st.selectbox("Ticker", options=tickers, key="ft_tk")
+            ft_dir = st.radio("Direction", options=["UP", "DOWN"], horizontal=True, key="ft_dir")
+            ft_price = st.number_input("Entry Price ($)", min_value=0.01, value=float(SNAPSHOT_DATA.get("NVDA", {}).get("price", 100.0)), step=1.0)
+            ft_stake = st.number_input("Demo Stake ($)", min_value=50.0, max_value=100000.0, value=500.0, step=50.0)
+            ft_exp = st.number_input("Expected Move (%)", value=8.0, step=0.5)
+            ft_like = st.slider("Claimed Likelihood", 0.1, 0.99, 0.70, 0.05)
+            ft_days = st.number_input("Horizon (Days)", min_value=1, max_value=90, value=5)
+            if st.form_submit_button("🚀 Log Prediction & Invest Demo Money", width="stretch"):
+                res = fund.open_prediction(ft_ticker, ft_dir, ft_exp, ft_like, int(ft_days), ft_price, ft_stake)
+                if res["ok"]:
+                    st.success(f"Logged #{res['id']}: {res['shares']} shares, cost ${res['cost']:,.2f}")
+                    st.rerun()
+                else:
+                    st.error(res["reason"])
+
+    with ft_right:
+        st.markdown("#### 📂 Open Predictions & Manual Settlement")
+        open_pos = fund.open_positions()
+        if open_pos:
+            st.dataframe(pd.DataFrame(open_pos), width="stretch", hide_index=True)
+            with st.form("forward_settle_form"):
+                s_col1, s_col2, s_col3 = st.columns([1, 1, 1])
+                with s_col1:
+                    settle_id = st.selectbox("Prediction ID", options=[p["id"] for p in open_pos])
+                with s_col2:
+                    settle_px = st.number_input("Exit Price ($)", min_value=0.01, value=110.0, step=1.0)
+                with s_col3:
+                    st.write("")
+                    if st.form_submit_button("✅ Settle Prediction", width="stretch"):
+                        out = fund.settle(int(settle_id), float(settle_px))
+                        if out:
+                            st.success(f"Settled #{out['id']}: {out['actual_move_pct']:+.2f}% | Net P&L: ${out['net_pnl']:+,.2f}")
+                            st.rerun()
+        else:
+            st.info("No open predictions yet. Log one on the left to start testing.")
+
+    st.divider()
+    if rep.get("settled", 0) > 0:
+        r1, r2, r3, r4 = st.columns(4)
+        r1.metric("Settled", rep["settled"])
+        r2.metric("Hit Rate", f"{rep['hit_rate']*100:.1f}%")
+        r3.metric("Brier Score", f"{rep['brier_score']}")
+        r4.metric("Fees Paid", f"${rep['fees_paid']:,.2f}")
+
+        c_col1, c_col2 = st.columns(2)
+        with c_col1:
+            st.markdown("#### 🎯 Likelihood Calibration")
+            if rep.get("calibration"):
+                st.dataframe(pd.DataFrame(rep["calibration"]), width="stretch", hide_index=True)
+        with c_col2:
+            st.markdown("#### 📈 Cumulative Net P&L Curve")
+            eq = fund.equity_curve()
+            if eq:
+                fig_eq = px.line(pd.DataFrame(eq), x="settled_at", y="cumulative_net_pnl", title="Realised Net P&L (After Fees)")
+                fig_eq.update_layout(height=280, **DARK_LAYOUT)
+                st.plotly_chart(fig_eq, width="stretch")
+
+        st.markdown("#### 📜 Settled Predictions Log")
+        st.dataframe(pd.DataFrame(fund.settled_predictions()), width="stretch", hide_index=True)
