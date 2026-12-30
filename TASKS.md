@@ -108,11 +108,11 @@ Deferred backend, data-engineering, and server-optimization tasks. Front end shi
 Built (see `stocky/events/`, `goal_planner.py`, `trade_tracker.py`, `peer_valuation.py`, `data_lifecycle.py`): article analyser, event ledger + event-study backfill, author credibility, 95% pre-news sell/buy rule, flat-fee goal reality check, recommendation/sell-review table, peer-relative undervaluation, daily high/low archive, token-bucket limiter, weekly listing diff.
 
 - [ ] **Wire event ledger into the pipeline**: ingest RSS/official news APIs → `analyse_article` → `EventLedger.add_event` → nightly `backfill_from_prices` over all past events (with links) → feed `predict()` into `CompositeFactorEngine` as a factor.
-- [ ] **Country/category shock mapping**: lockdown, ban, tariff, sanction events auto-tag affected sectors (positive and negative) using `config/committees.json`-style sector map.
-- [ ] **Demand/supply variable set**: competitor demand, product demand by announcement, supply ability, political/social demand shocks (e.g. baby formula), FX-driven demand — each rated and logged per event.
-- [ ] **Start-up / stabilisation variable**: time-to-stabilise after a spike or drop, peak timing for non-stable names, so exits are placed before stabilisation.
-- [ ] **Company policy / contract odds**: government contract likelihood by market cap and industry share.
-- [ ] **Self-audit of wrong calls**: after N months, list companies where predictions failed and surface words that recur across articles for all companies.
+- [x] **Country/category shock mapping** (`stocky/events/variables.py`: `SHOCKS`, `ticker_effect`): lockdown, tariff, sanction, war, rate hike, recall; positive and negative sector effects scaled by severity. Still to do: per-country mapping and auto-detect from news.
+- [x] **Demand/supply variable set** (`score_variables`): stock demand vs supply, competitor, announcement, supply ability, social/political, FX, seasonality, social status, visibility, issues; media size acts as an amplifier. Still to do: feed real inputs and learn the weights from the event ledger.
+- [x] **Start-up / stabilisation variable** (`stabilisation_profile`): days to settle and peak move after a spike or drop. Still to do: run it across all ledger events and store per-category averages.
+- [x] **Company policy / contract odds** (`contract_odds`): heuristic from market-cap share, incumbency and policy weight. Still to do: real industry/contract data.
+- [x] **Self-audit of wrong calls** (`recurring_failure_words`): words over-represented in failed calls. Still to do: store article text in the ledger and run on a schedule.
 - [ ] **Per-source scheduled ingestion** (official APIs, RSS, licensed data; different sources for financials vs prices; hourly cadence capped at 200 req/min via `TokenBucket`; daily archive job using `split_for_archive`; weekly `diff_listings`; run only when markets/sources are online).
 - [ ] **Not building**: rotating-IP/proxy crawling to evade blocks (e.g. FT). Use licensed feeds or official APIs/RSS instead.
 

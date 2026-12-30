@@ -56,3 +56,27 @@ class TradeTracker:
 
     def issues_table(self, reviews: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         return [r for r in reviews if r["action"] == "ISSUE"]
+
+
+def aggregate_top_n(rows: List[Dict[str, Any]], n: int = 10, fee_per_txn: float = 30.0) -> Dict[str, Any]:
+    """
+    Pick the top-n recommendations by expected net profit (after round-trip fees) and report totals across all.
+    Each row needs: code, recommended_funding, potential_increase_pct, time_to_increase_days, confidence (0..1).
+    """
+    scored = []
+    for r in rows:
+        gross = r["recommended_funding"] * r["potential_increase_pct"] / 100.0 * r.get("confidence", 0.5)
+        scored.append({**r, "expected_gross": round(gross, 2), "expected_net": round(gross - 2.0 * fee_per_txn, 2)})
+    picks = sorted(scored, key=lambda x: x["expected_net"], reverse=True)[:n]
+    deployed = sum(p["recommended_funding"] for p in picks)
+    gross = sum(p["expected_gross"] for p in picks)
+    fees = 2.0 * fee_per_txn * len(picks)
+    return {
+        "picks": picks,
+        "capital_deployed": round(deployed, 2),
+        "expected_gross": round(gross, 2),
+        "fees": round(fees, 2),
+        "expected_net": round(gross - fees, 2),
+        "blended_net_return_pct": round((gross - fees) / deployed * 100.0, 2) if deployed else 0.0,
+        "avg_days": round(sum(p["time_to_increase_days"] for p in picks) / len(picks), 1) if picks else 0.0,
+    }
