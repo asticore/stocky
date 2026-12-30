@@ -47,6 +47,7 @@ DEFAULT_WEIGHTS: Dict[str, float] = {
     "social_status": 0.07,
     "visibility": 0.08,                # likelihood others are seeing the stock
     "issues_implication": 0.15,        # negative issues by importance; feed negative values
+    "report_proximity": 0.05,          # nearness of the stock-report (earnings) release date
 }
 
 
@@ -63,6 +64,33 @@ def score_variables(values: Dict[str, float], media_size: float = 0.0,
     amplified = max(-1.0, min(1.0, raw * (1.0 + 0.5 * max(0.0, min(1.0, media_size)))))
     return {"score": round(amplified, 4), "direction": "UP" if amplified > 0.05 else "DOWN" if amplified < -0.05 else "FLAT",
             "breakdown": breakdown}
+
+
+def report_proximity(days_to_report: Optional[float], avg_report_move_pct: float = 5.0) -> Dict[str, Any]:
+    """Stock-report release date variable: near a report, outcomes are more uncertain and moves are larger."""
+    if days_to_report is None or days_to_report < 0:
+        return {"in_window": False, "uncertainty": 0.0, "expected_report_move_pct": 0.0}
+    uncertainty = round(max(0.0, 1.0 - days_to_report / 10.0), 3)
+    return {"in_window": days_to_report <= 3, "uncertainty": uncertainty,
+            "expected_report_move_pct": round(avg_report_move_pct * uncertainty, 2)}
+
+
+def learn_weights(samples: List[Any], weights: Dict[str, float], eta: float = 0.5,
+                  w_min: float = 0.01, w_max: float = 0.4, min_samples: int = 3) -> Dict[str, float]:
+    """
+    'Uses experience to adjust its rating'. samples = [(variable_values, realised_pct), ...].
+    A variable whose sign matched the realised move gains weight; one that pointed the wrong way loses it.
+    Variables with fewer than `min_samples` observations are left alone. Result is normalised to sum 1.
+    """
+    new = dict(weights)
+    for name, w in weights.items():
+        agree = [v[name] * (1 if r > 0 else -1 if r < 0 else 0) for v, r in samples if name in v]
+        if len(agree) < min_samples:
+            continue
+        edge = sum(agree) / len(agree)  # -1..1
+        new[name] = max(w_min, min(w_max, w * math.exp(eta * edge)))
+    total = sum(new.values()) or 1.0
+    return {k: round(v / total, 4) for k, v in new.items()}
 
 
 # ---------------------------------------------------------------------------
