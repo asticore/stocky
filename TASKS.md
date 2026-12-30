@@ -70,3 +70,34 @@ Deferred backend, data-engineering, and server-optimization tasks. Front end shi
   - Wire `CompositeFactorEngine` + `CapitalVelocityOptimizer` + `PortfolioDiversifier` + `CircuitBreaker` into an automated paper/live execution daemon.
 - [ ] **Real-Time Alert Triggers**
   - Connect Discord webhook / Telegram bot credentials in `.env` and fire automatic alerts on `STRONG_BUY`, politician jurisdiction matches, and short-squeeze spikes.
+
+---
+
+## Phase 5: Global Market Schema, Small-Account Fee Math & Signal Hardening
+
+- [ ] **Global `StockMaster`, `ExchangeMaster` & `CorporateActions` Schema (DuckDB)**
+  - Build `StockMaster` table (`ticker`, `name`, `exchange_mic`, `country`, `sector`, `currency`, `market_cap`, `listing_date`) to scan all global markets (US, ASX, UK, EU, Asia) instead of a flat watchlist.
+  - Build `ExchangeMaster` table (`mic`, `country`, `currency`, `trading_hours_utc`, `settlement_days`) to enforce regional rules automatically (US T+1 vs. ASX T+2).
+  - Build `CorporateActions` / `SecurityAdjustment` table for splits and dividends so historical charts and backtests stay adjustment-clean.
+
+- [ ] **Brokerage Fee Ladder, FX Conversion Drag & Contra Rules (\$1,000 Starting Account)**
+  - Model broker-specific commission ladders (e.g. CommSec/ASX flat fees, IBKR tiered, Alpaca zero-comm) and AUD/USD FX conversion fees (0.5%–0.7%).
+  - Subtract exact round-trip fees + FX drag inside `CapitalVelocityOptimizer` so small-account trades (\$1,000 start) are blocked if fees wipe out expected profit.
+  - Support regional contra settlement offsets for buy/sell pairs within the T+2 window.
+
+- [ ] **CEO Scandal & Executive Governance Shock Detector**
+  - Add dedicated entity-level news/social event flag detecting CEO resignations, SEC/ASIC fraud probes, lawsuits, and viral boycott spikes before -20% gap-downs.
+
+- [ ] **Discourse-Gated Sentiment Weighting**
+  - Auto-scale `factor_sentiment` weight by social mention volume so high-chatter tickers (`TSLA`, `NVDA`) get full sentiment alpha while quiet/low-discourse stocks ignore noisy low-volume chatter.
+
+- [ ] **Order Book Supply/Demand Imbalance**
+  - Ingest real-time bid/ask depth and order book imbalance for day-trading entries and wide-spread slippage avoidance.
+
+- [ ] **MPT Cross-Asset Correlation Matrix & EMH Benchmark**
+  - Add rolling covariance/correlation matrix alongside the 25% sector cap so Stocky avoids holding highly correlated assets across different labels (e.g., `XOM` + `CL=F`).
+  - Benchmark all paper/live strategy returns directly against Buy-and-Hold (`SPY` / `ASX200`, EMH null hypothesis) net of fees and FX drag.
+
+- [ ] **Optional n8n Webhook Sidecar**
+  - Expose lightweight webhook endpoints in FastAPI so an n8n instance on the Supermicro 7049A-T can push X.com/Apify scrapes, news triggers, or custom alerts into Stocky without replacing the Python core.
+
