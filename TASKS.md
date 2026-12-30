@@ -101,3 +101,18 @@ Deferred backend, data-engineering, and server-optimization tasks. Front end shi
 - [ ] **Optional n8n Webhook Sidecar**
   - Expose lightweight webhook endpoints in FastAPI so an n8n instance on the Supermicro 7049A-T can push X.com/Apify scrapes, news triggers, or custom alerts into Stocky without replacing the Python core.
 
+---
+
+## Phase 6: Event-Driven Learning (from legacy notes)
+
+Built (see `stocky/events/`, `goal_planner.py`, `trade_tracker.py`, `peer_valuation.py`, `data_lifecycle.py`): article analyser, event ledger + event-study backfill, author credibility, 95% pre-news sell/buy rule, flat-fee goal reality check, recommendation/sell-review table, peer-relative undervaluation, daily high/low archive, token-bucket limiter, weekly listing diff.
+
+- [ ] **Wire event ledger into the pipeline**: ingest RSS/official news APIs → `analyse_article` → `EventLedger.add_event` → nightly `backfill_from_prices` over all past events (with links) → feed `predict()` into `CompositeFactorEngine` as a factor.
+- [ ] **Country/category shock mapping**: lockdown, ban, tariff, sanction events auto-tag affected sectors (positive and negative) using `config/committees.json`-style sector map.
+- [ ] **Demand/supply variable set**: competitor demand, product demand by announcement, supply ability, political/social demand shocks (e.g. baby formula), FX-driven demand — each rated and logged per event.
+- [ ] **Start-up / stabilisation variable**: time-to-stabilise after a spike or drop, peak timing for non-stable names, so exits are placed before stabilisation.
+- [ ] **Company policy / contract odds**: government contract likelihood by market cap and industry share.
+- [ ] **Self-audit of wrong calls**: after N months, list companies where predictions failed and surface words that recur across articles for all companies.
+- [ ] **Per-source scheduled ingestion** (official APIs, RSS, licensed data; different sources for financials vs prices; hourly cadence capped at 200 req/min via `TokenBucket`; daily archive job using `split_for_archive`; weekly `diff_listings`; run only when markets/sources are online).
+- [ ] **Not building**: rotating-IP/proxy crawling to evade blocks (e.g. FT). Use licensed feeds or official APIs/RSS instead.
+
